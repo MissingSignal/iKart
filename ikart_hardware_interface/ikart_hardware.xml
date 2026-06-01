@@ -1,0 +1,9 @@
+<library path="ikart_hardware_interface">
+  <class name="ikart_hardware_interface/IKartSystemHardware"
+         type="ikart_hardware_interface::IKartSystemHardware"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      ros2_control hardware interface for iKart mobile base over SocketCAN.
+    </description>
+  </class>
+</library>

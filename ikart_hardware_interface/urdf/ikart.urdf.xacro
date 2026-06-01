@@ -1,0 +1,150 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ikart">
+
+  <!-- ================= REP-105 Compliant Frames ================= -->
+  
+  <!-- base_footprint: proiezione a terra del centro geometrico del robot -->
+  <link name="base_footprint"/>
+
+  <!-- Giunto fisso tra base_footprint e base_link -->
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <!-- Elevazione del base_link pari al raggio della ruota (0.1m) -->
+    <origin xyz="0 0 0.100" rpy="0 0 0"/>
+  </joint>
+
+  <!-- base_link: telaio principale del robot iKart -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.6 0.44 0.2"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0.1 0.1 0.8 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.6 0.44 0.2"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ================= Wheel Joints & Links ================= -->
+
+  <!-- Giunto Ruota Sinistra -->
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <!-- La ruota è posizionata a terra (origin_z = 0 rispetto a base_link, che è spostato di +0.1) -->
+    <origin xyz="0 0.2175 0.0" rpy="-1.5708 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <link name="left_wheel_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.1" length="0.05"/>
+      </geometry>
+      <material name="black">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.1" length="0.05"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Giunto Ruota Destra -->
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+    <origin xyz="0 -0.2175 0.0" rpy="1.5708 0 0"/>
+    <axis xyz="0 0 -1"/>
+  </joint>
+
+  <link name="right_wheel_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.1" length="0.05"/>
+      </geometry>
+      <material name="black">
+        <color rgba="0.0 0.0 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.1" length="0.05"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ================= Sensor Links for Autonomy (REP-105/Nav2) ================= -->
+
+  <!-- Laser Scanner (LIDAR) Link & Joint -->
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_frame"/>
+    <!-- Posizionato sopra il telaio in avanti -->
+    <origin xyz="0.2 0.0 0.22" rpy="0 0 0"/>
+  </joint>
+
+  <link name="laser_frame">
+    <visual>
+      <geometry>
+        <cylinder radius="0.03" length="0.04"/>
+      </geometry>
+      <material name="dark_grey">
+        <color rgba="0.2 0.2 0.2 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- IMU Link & Joint -->
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <!-- Posizionato al centro geometrico -->
+    <origin xyz="0.0 0.0 0.1" rpy="0 0 0"/>
+  </joint>
+
+  <link name="imu_link"/>
+
+  <!-- Configurazione ros2_control per iKart -->
+  <ros2_control name="IKartSystem" type="system">
+    <hardware>
+      <plugin>ikart_hardware_interface/IKartSystemHardware</plugin>
+      <!-- Parametri passati all'interfaccia hardware (funzione on_init) -->
+      <param name="can_interface">can0</param>
+      <param name="left_wheel_motor_id">1</param>
+      <param name="right_wheel_motor_id">2</param>
+      <param name="encoder_cpr">4096.0</param>
+      <param name="gear_ratio">15.0</param> <!-- Modificabile con l'esatto rapporto di riduzione -->
+      <param name="wheel_diameter">0.2</param>
+    </hardware>
+
+    <joint name="left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-5</param>
+        <param name="max">5</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-5</param>
+        <param name="max">5</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+</robot>
