@@ -57,5 +57,10 @@ install(
   DESTINATION share/${PROJECT_NAME}/launch
 )
 
+install(
+  PROGRAMS scripts/ikart_debug_back_forth.sh
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_export_targets(export_ikart_hardware_interface)
 ament_package()

@@ -5,9 +5,10 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import RegisterEventHandler
 from launch.event_handlers import OnProcessStart
-from launch.substitutions import Command, FindPackageShare
+from launch.substitutions import Command
 
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -19,10 +20,10 @@ def generate_launch_description():
     controllers_file = os.path.join(pkg_share, 'config', 'ikart_controllers.yaml')
 
     # Descrizione robot elaborata tramite xacro
-    robot_description_content = Command(
-        ['xacro ', xacro_file]
-    )
-    robot_description = {'robot_description': robot_description_content}
+    robot_description_content = Command(['xacro', ' ', xacro_file])
+    robot_description = {
+        'robot_description': ParameterValue(robot_description_content, value_type=str)
+    }
 
     # Nodo Robot State Publisher
     robot_state_pub_node = Node(
