@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <cstring>
+#include <cerrno>
 #include <cmath>
 
 #include <chrono>
@@ -236,6 +237,11 @@ hardware_interface::return_type IKartSystemHardware::read(
 hardware_interface::return_type IKartSystemHardware::write(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
 {
+  if (std::chrono::steady_clock::now() < can_tx_pause_until_)
+  {
+    return hardware_interface::return_type::OK;
+  }
+
   // Applica i comandi di velocità calcolati dal controller ros2_control (es. diff_drive_controller)
   // hw_commands_[0] = velocità giunto sinistro (rad/s)
   // hw_commands_[1] = velocità giunto destro (rad/s)
@@ -308,6 +314,8 @@ bool IKartSystemHardware::send_can_frame(uint32_t id, uint8_t dlc, const uint8_t
 {
   if (can_socket_fd_ < 0)
   {
+    RCLCPP_ERROR(rclcpp::get_logger("IKartSystemHardware"),
+      "Socket CAN non valido durante invio frame (ID: 0x%X).", id);
     return false;
   }
 
@@ -320,9 +328,28 @@ bool IKartSystemHardware::send_can_frame(uint32_t id, uint8_t dlc, const uint8_t
   ssize_t bytes_sent = ::write(can_socket_fd_, &frame, sizeof(struct can_frame));
   if (bytes_sent != sizeof(struct can_frame))
   {
-    RCLCPP_ERROR(rclcpp::get_logger("IKartSystemHardware"), "Invia del frame CAN fallito (ID: 0x%X).", id);
+    int err = errno;
+
+    if (err == ENOBUFS)
+    {
+      // In assenza di ACK il controller CAN può saturare la coda TX.
+      // Evitiamo di inondare il bus/log e lasciamo il tempo al controller di recuperare.
+      can_tx_pause_until_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
+      static rclcpp::Clock steady_clock(RCL_STEADY_TIME);
+      RCLCPP_WARN_THROTTLE(
+        rclcpp::get_logger("IKartSystemHardware"), steady_clock, 2000,
+        "TX CAN saturo (errno=ENOBUFS). Probabile assenza ACK sul bus; sospendo invio per 100ms.");
+    }
+    else
+    {
+      RCLCPP_ERROR(rclcpp::get_logger("IKartSystemHardware"),
+        "Invia del frame CAN fallito (ID: 0x%X, bytes_sent=%zd, errno=%d: %s).",
+        id, bytes_sent, err, std::strerror(err));
+    }
     return false;
   }
+
+  can_tx_pause_until_ = std::chrono::steady_clock::time_point::min();
   return true;
 }
 

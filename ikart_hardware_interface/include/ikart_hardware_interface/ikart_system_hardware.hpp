@@ -7,6 +7,7 @@
 #include <thread>
 #include <atomic>
 #include <mutex>
+#include <chrono>
 
 #include "hardware_interface/system_interface.hpp"
 #include "hardware_interface/handle.hpp"
@@ -73,6 +74,10 @@ private:
   double last_right_ticks_ = 0.0;
   bool first_left_read_ = true;
   bool first_right_read_ = true;
+
+  // Se il bus CAN non fornisce ACK, il controller CAN può saturare la coda TX.
+  // Applichiamo una breve pausa tra tentativi per evitare storm di errori/overrun.
+  std::chrono::steady_clock::time_point can_tx_pause_until_{std::chrono::steady_clock::time_point::min()};
 
   // Funzioni utilitarie per la comunicazione SocketCAN
   bool init_can_socket();

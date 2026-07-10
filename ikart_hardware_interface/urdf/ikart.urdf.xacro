@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ikart">
 
+  <xacro:arg name="can_interface" default="can0"/>
+
   <!-- ================= REP-105 Compliant Frames ================= -->
   
   <!-- base_footprint: proiezione a terra del centro geometrico del robot -->
@@ -120,7 +122,7 @@
     <hardware>
       <plugin>ikart_hardware_interface/IKartSystemHardware</plugin>
       <!-- Parametri passati all'interfaccia hardware (funzione on_init) -->
-      <param name="can_interface">can0</param>
+      <param name="can_interface">$(arg can_interface)</param>
       <param name="left_wheel_motor_id">1</param>
       <param name="right_wheel_motor_id">2</param>
       <param name="encoder_cpr">4096.0</param>
